@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Explainer 3D - AI Code Analysis Tool</title>
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            --panel-bg: rgba(26, 26, 46, 0.75);
+            --card-bg: #16213e;
+            --text-color: #ffffff;
+            --subtext-color: #b0b0b0;
+            --accent-cyan: #00d4ff;
+            --accent-pink: #ff006e;
+            --border-color: #16213e;
+        }
+
+        body.light-theme {
+            --bg-gradient: linear-gradient(135deg, #f0f2f5 0%, #e2e8f0 100%);
+            --panel-bg: rgba(255, 255, 255, 0.85);
+            --card-bg: #f8fafc;
+            --text-color: #0f172a;
+            --subtext-color: #475569;
+            --accent-cyan: #0284c7;
+            --accent-pink: #db2777;
+            --border-color: #cbd5e1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            background: var(--panel-bg);
+            padding: 20px 30px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-color);
+            margin-bottom: 25px;
+        }
+
+        .title-section h1 {
+            font-size: 2.2em;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        .title-section p {
+            color: var(--subtext-color);
+            font-size: 0.9em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-pink));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--card-bg);
+            color: var(--accent-cyan);
+            border: 1px solid var(--accent-cyan);
+        }
+
+        .btn-secondary:hover {
+            background: var(--accent-cyan);
+            color: #fff;
+        }
+
+        .theme-toggle {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: var(--card-bg);
+            border: 2px solid var(--accent-cyan);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            transform: rotate(180deg);
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .panel-title {
+            font-size: 1.2em;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: var(--accent-cyan);
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 280px;
+            padding: 15px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-color);
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.5;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
+        }
+
+        .options {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .level-btn {
+            padding: 8px 14px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--subtext-color);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.85em;
+        }
+
+        .level-btn.active {
+            background: var(--accent-cyan);
+            border-color: var(--accent-cyan);
+            color: #0a0a0a;
+            font-weight: 700;
+        }
+
+        .api-input-group {
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .api-input {
+            flex: 1;
+            padding: 8px 12px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-color);
+            font-size: 0.85em;
+        }
+
+        #canvasContainer {
+            width: 100%;
+            height: 380px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .explanation-content {
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .explanation-section {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .explanation-section:last-child {
+            border-bottom: none;
+        }
+
+        .section-title {
+            color: var(--accent-cyan);
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .function-item {
+            background: var(--card-bg);
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border-left: 3px solid var(--accent-cyan);
+        }
+
+        .function-name {
+            font-weight: 600;
+            color: var(--accent-cyan);
+            margin-bottom: 5px;
+        }
+
+        .list-item {
+            display: flex;
+            align-items: start;
+            gap: 8px;
+            margin: 6px 0;
+            font-size: 0.9em;
+        }
+
+        .list-item::before {
+            content: '➔';
+            color: var(--accent-cyan);
+        }
+
+        .error {
+            background: rgba(255, 0, 110, 0.1);
+            border: 1px solid var(--accent-pink);
+            color: var(--accent-pink);
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 0.85em;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--accent-cyan);
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 3px solid var(--card-bg);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .full-width-panel {
+            grid-column: span 2;
+        }
+
+        .history-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 12px;
+        }
+
+        .history-item {
+            background: var(--card-bg);
+            padding: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            border-color: var(--accent-cyan);
+            transform: translateY(-2px);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--card-bg);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-cyan);
+            border-radius: 3px;
+        }
+
+        @media (max-width: 1024px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            .full-width-panel {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="title-section">
+                <h1>🧠 Code Explainer 3D</h1>
+                <p>AI-powered code analysis with 3D visualization</p>
+            </div>
+            <div class="controls">
+                <button class="theme-toggle" id="themeToggle" title="Toggle Light/Dark Theme">☀️</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Code Input Panel -->
+            <div class="panel">
+                <div class="panel-title">📝 Code Input</div>
+                <textarea id="codeInput" placeholder="Paste your code here... (JavaScript, Python, Java, C++, etc.)"></textarea>
+                
+                <div class="options">
+                    <span style="color: var(--subtext-color); font-size: 0.85em;">Level:</span>
+                    <button class="level-btn active" data-level="intermediate">Intermediate</button>
+                    <button class="level-btn" data-level="beginner">Beginner</button>
+                    <button class="level-btn" data-level="advanced">Advanced</button>
+                </div>
+
+                <div class="api-input-group">
+                    <input type="password" id="apiKeyInput" class="api-input" placeholder="OpenRouter API Key (Optional / Uses Default)" />
+                </div>
+
+                <div id="errorContainer"></div>
+
+                <button class="btn btn-primary" id="explainBtn" style="width: 100%; margin-top: 15px; justify-content: center;">
+                    ⚡ Explain Code
+                </button>
+            </div>
+
+            <!-- 3D Visualization Panel -->
+            <div class="panel">
+                <div class="panel-title">🎆 3D Visualization</div>
+                <div id="canvasContainer"></div>
+                <p style="font-size: 0.8em; color: var(--subtext-color); margin-top: 10px; text-align: center;">
+                    3D blocks represent analyzed functions and methods
+                </p>
+            </div>
+
+            <!-- Explanation Panel -->
+            <div class="panel hidden full-width-panel" id="explanationPanel">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <div class="panel-title" style="margin: 0; border: none;">📊 Code Analysis</div>
+                    <div class="action-btns">
+                        <button class="btn btn-secondary" id="copyBtn">📋 Copy</button>
+                        <button class="btn btn-secondary" id="exportBtn">⬇️ Export Report</button>
+                    </div>
+                </div>
+                <div class="explanation-content" id="explanationContent"></div>
+            </div>
+
+            <!-- History Panel -->
+            <div class="panel hidden full-width-panel" id="historyPanel">
+                <div class="panel-title">⏱️ Recent Explanations</div>
+                <div class="history-items" id="historyItems"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // App State
+        let appState = {
+            selectedLevel: 'intermediate',
+            history: [],
+            currentExplanation: null,
+            scene: null,
+            camera: null,
+            renderer: null,
+            animationFrameId: null,
+            theme: 'dark'
+        };
+
+        const DEFAULT_API_KEY = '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';
+        const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+
+        // Elements
+        const codeInput = document.getElementById('codeInput');
+        const explainBtn = document.getElementById('explainBtn');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const explanationPanel = document.getElementById('explanationPanel');
+        const explanationContent = document.getElementById('explanationContent');
+        const errorContainer = document.getElementById('errorContainer');
+        const exportBtn = document.getElementById('exportBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const historyPanel = document.getElementById('historyPanel');
+        const historyItems = document.getElementById('historyItems');
+        const themeToggle = document.getElementById('themeToggle');
+        const levelBtns = document.querySelectorAll('.level-btn');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+
+        // Events
+        explainBtn.addEventListener('click', explainCode);
+        exportBtn.addEventListener('click', exportExplanation);
+        copyBtn.addEventListener('click', copyExplanation);
+        themeToggle.addEventListener('click', toggleTheme);
+        
+        levelBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                levelBtns.forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                appState.selectedLevel = e.target.dataset.level;
+            });
+        });
+
+        // Initialize 3D Scene
+        function init3DScene() {
+            if (appState.animationFrameId) {
+                cancelAnimationFrame(appState.animationFrameId);
+            }
+
+            const width = canvasContainer.clientWidth || 500;
+            const height = canvasContainer.clientHeight || 380;
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+            camera.position.z = 5;
+
+            const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setClearColor(0x000000, 0);
+
+            canvasContainer.innerHTML = '';
+            canvasContainer.appendChild(renderer.domElement);
+
+            appState.scene = scene;
+            appState.camera = camera;
+            appState.renderer = renderer;
+
+            // Lighting
+            scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+            const pointLight = new THREE.PointLight(0x00d4ff, 1.2);
+            pointLight.position.set(10, 10, 10);
+            scene.add(pointLight);
+
+            // Grid
+            const gridHelper = new THREE.GridHelper(10, 10, 0x00d4ff, 0x333333);
+            gridHelper.position.y = -2;
+            scene.add(gridHelper);
+
+            return { scene, camera, renderer };
+        }
+
+        // Create 3D Objects for Functions
+        function createVisualization(functions) {
+            const { scene, camera, renderer } = init3DScene();
+            
+            const functionBlocks = [];
+            const blockCount = Math.max(Math.min(functions.length, 8), 3);
+            const radius = 2.5;
+
+            for (let i = 0; i < blockCount; i++) {
+                const angle = (i / blockCount) * Math.PI * 2;
+                const x = Math.cos(angle) * radius;
+                const y = Math.sin(angle) * radius;
+
+                const geometry = new THREE.BoxGeometry(0.7, 0.7, 0.7);
+                const hue = (i / blockCount) * 360;
+                const color = new THREE.Color();
+                color.setHSL(hue / 360, 0.8, 0.5);
+
+                const material = new THREE.MeshPhongMaterial({ 
+                    color: color,
+                    shininess: 90
+                });
+
+                const cube = new THREE.Mesh(geometry, material);
+                cube.position.set(x, y, 0);
+                cube.userData = { 
+                    rotationSpeedX: 0.005 + Math.random() * 0.01, 
+                    rotationSpeedY: 0.008 + Math.random() * 0.01 
+                };
+                scene.add(cube);
+                functionBlocks.push(cube);
+            }
+
+            const animate = () => {
+                appState.animationFrameId = requestAnimationFrame(animate);
+
+                functionBlocks.forEach((block) => {
+                    block.rotation.x += block.userData.rotationSpeedX;
+                    block.rotation.y += block.userData.rotationSpeedY;
+                });
+
+                renderer.render(scene, camera);
+            };
+
+            animate();
+        }
+
+        // Helper to extract function names
+        function extractFunctions(code) {
+            const pattern = /function\s+(\w+)|const\s+(\w+)\s*=|let\s+(\w+)\s*=|async\s+function\s+(\w+)|class\s+(\w+)|def\s+(\w+)|public\s+\w+\s+(\w+)/g;
+            const functions = [];
+            let match;
+
+            while ((match = pattern.exec(code)) !== null) {
+                const name = match[1] || match[2] || match[3] || match[4] || match[5] || match[6] || match[7];
+                if (name) functions.push(name);
+            }
+
+            return [...new Set(functions)].slice(0, 10);
+        }
+
+        // Explain Code Function
+        async function explainCode() {
+            const code = codeInput.value.trim();
+            if (!code) {
+                showError('Please paste or enter some code first!');
+                return;
+            }
+
+            const apiKey = apiKeyInput.value.trim() || DEFAULT_API_KEY;
+
+            explainBtn.disabled = true;
+            explainBtn.innerHTML = '<span class="loading"><span class="spinner"></span>Analyzing Code...</span>';
+            errorContainer.innerHTML = '';
+
+            try {
+                const functions = extractFunctions(code);
+
+                const prompt = `Analyze this code in detail.
+Target Level: ${appState.selectedLevel} (beginner = plain simple English, intermediate = balanced technical explanation, advanced = deep architecture & complexity breakdown).
+
+Code:
+\`\`\`
+${code}
+\`\`\`
+
+Return strictly valid JSON matching this schema:
+{
+  "overview": "Overall code explanation in 2-3 concise sentences",
+  "functions": [
+    {
+      "name": "Function Name",
+      "purpose": "What this function does",
+      "parameters": "Parameters detail",
+      "returns": "Return value detail",
+      "complexity": "Big-O Time & Space complexity",
+      "explanation": "Detailed explanation"
+    }
+  ],
+  "keyPoints": ["Key point 1", "Key point 2"],
+  "bestPractices": ["Best practice 1", "Best practice 2"],
+  "improvements": ["Optimization tip 1", "Optimization tip 2"]
+}`;
+
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`,
+                        'HTTP-Referer': 'https://code-explainer-3d.app',
+                        'X-Title': 'Code Explainer 3D'
+                    },
+                    body: JSON.stringify({
+                        model: 'gpt-3.5-turbo',
+                        messages: [{ role: 'user', content: prompt }],
+                        temperature: 0.5,
+                        max_tokens: 2000
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API Error ${response.status}: Failed to reach OpenRouter API`);
+                }
+
+                const data = await response.json();
+                const rawContent = data.choices[0].message.content;
+
+                let parsed;
+                try {
+                    const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+                    parsed = JSON.parse(jsonMatch ? jsonMatch[0] : rawContent);
+                } catch (e) {
+                    parsed = {
+                        overview: rawContent,
+                        functions: functions.map(name => ({ name, purpose: 'Function logic', explanation: 'Analysed in overview' })),
+                        keyPoints: ['Analysis completed'],
+                        bestPractices: [],
+                        improvements: []
+                    };
+                }
+
+                appState.currentExplanation = parsed;
+                appState.history.unshift({ code, level: appState.selectedLevel, time: new Date().toLocaleTimeString() });
+                appState.history = appState.history.slice(0, 10);
+
+                displayExplanation(parsed);
+                createVisualization(functions);
+                updateHistory();
+
+            } catch (err) {
+                showError(err.message || 'Failed to analyze code.');
+            } finally {
+                explainBtn.disabled = false;
+                explainBtn.innerHTML = '⚡ Explain Code';
+            }
+        }
+
+        // Render Explanation
+        function displayExplanation(exp) {
+            let html = '';
+
+            if (exp.overview) {
+                html += `
+                    <div class="explanation-section">
+                        <div class="section-title">Overview</div>
+                        <p>${exp.overview}</p>
+                    </div>`;
+            }
+
+            if (exp.functions && exp.functions.length > 0) {
+                html += `<div class="explanation-section"><div class="section-title">Functions & Logic</div>`;
+                exp.functions.forEach(f => {
+                    html += `
+                        <div class="function-item">
+                            <div class="function-name">${f.name || 'Anonymous Block'}</div>
+                            <div style="font-size: 0.85em; color: var(--subtext-color);">
+                                ${f.purpose ? `<div><strong>Purpose:</strong> ${f.purpose}</div>` : ''}
+                                ${f.parameters ? `<div><strong>Params:</strong> ${f.parameters}</div>` : ''}
+                                ${f.returns ? `<div><strong>Returns:</strong> ${f.returns}</div>` : ''}
+                                ${f.complexity ? `<div><strong>Complexity:</strong> ${f.complexity}</div>` : ''}
+                                <div style="margin-top: 5px;">${f.explanation}</div>
+                            </div>
+                        </div>`;
+                });
+                html += `</div>`;
+            }
+
+            if (exp.keyPoints?.length) {
+                html += `<div class="explanation-section"><div class="section-title">🔑 Key Concepts</div>`;
+                exp.keyPoints.forEach(p => html += `<div class="list-item">${p}</div>`);
+                html += `</div>`;
+            }
+
+            if (exp.bestPractices?.length) {
+                html += `<div class="explanation-section"><div class="section-title">✨ Best Practices</div>`;
+                exp.bestPractices.forEach(b => html += `<div class="list-item">${b}</div>`);
+                html += `</div>`;
+            }
+
+            if (exp.improvements?.length) {
+                html += `<div class="explanation-section"><div class="section-title">🚀 Optimization Tips</div>`;
+                exp.improvements.forEach(i => html += `<div class="list-item">${i}</div>`);
+                html += `</div>`;
+            }
+
+            explanationContent.innerHTML = html;
+            explanationPanel.classList.remove('hidden');
+            explanationPanel.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // History Management
+        function updateHistory() {
+            if (!appState.history.length) return;
+
+            historyPanel.classList.remove('hidden');
+            historyItems.innerHTML = appState.history.map((item, idx) => `
+                <div class="history-item" onclick="loadFromHistory(${idx})">
+                    <div style="font-weight: 600; font-size: 0.85em;">Level: ${item.level.toUpperCase()}</div>
+                    <div style="font-size: 0.75em; color: var(--subtext-color);">${item.time}</div>
+                    <div style="margin-top: 6px; font-size: 0.8em; color: var(--subtext-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        ${item.code.substring(0, 60)}...
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadFromHistory(idx) {
+            const item = appState.history[idx];
+            codeInput.value = item.code;
+            levelBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.level === item.level);
+            });
+            appState.selectedLevel = item.level;
+            explainCode();
+        }
+
+        // Export Report
+        function exportExplanation() {
+            if (!appState.currentExplanation) return;
+            const exp = appState.currentExplanation;
+
+            const text = `CODE EXPLANATION REPORT
+=======================
+Date: ${new Date().toLocaleString()}
+Level: ${appState.selectedLevel.toUpperCase()}
+
+OVERVIEW:
+${exp.overview || 'N/A'}
+
+KEY POINTS:
+${exp.keyPoints?.map(k => `- ${k}`).join('\n') || 'N/A'}
+
+OPTIMIZATIONS:
+${exp.improvements?.map(i => `- ${i}`).join('\n') || 'N/A'}
+`;
+
+            const blob = new Blob([text], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `code-explanation-${Date.now()}.txt`;
+            a.click();
+        }
+
+        // Copy Report
+        function copyExplanation() {
+            if (!explanationContent.innerText) return;
+            navigator.clipboard.writeText(explanationContent.innerText);
+            copyBtn.textContent = '✅ Copied!';
+            setTimeout(() => copyBtn.textContent = '📋 Copy', 2000);
+        }
+
+        // Theme Switcher
+        function toggleTheme() {
+            appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+            document.body.classList.toggle('light-theme', appState.theme === 'light');
+            themeToggle.textContent = appState.theme === 'dark' ? '☀️' : '🌙';
+        }
+
+        function showError(msg) {
+            errorContainer.innerHTML = `<div class="error">${msg}</div>`;
+        }
+
+        // Window Init
+        window.addEventListener('DOMContentLoaded', () => {
+            init3DScene();
+            createVisualization(['init', 'setup']);
+        });
+
+        window.addEventListener('resize', () => {
+            if (appState.camera && appState.renderer) {
+                const w = canvasContainer.clientWidth;
+                const h = canvasContainer.clientHeight;
+                appState.camera.aspect = w / h;
+                appState.camera.updateProjectionMatrix();
+                appState.renderer.setSize(w, h);
+            }
+        });
+    </script>
+</body>
+</html>
